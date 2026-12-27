@@ -51,5 +51,9 @@
     if(res.status===401)throw expired();
     if(res.status===403||res.status===404)throw Error('الرمز صحيح لكنه لا يملك صلاحية الحفظ. أنشئه من جديد مع اختيار مستودع imora وصلاحية Contents: Read and write.');
   }
-  window.ImoraStore={canWrite,REPO,TOKEN_KEY,token,read,readPublic,update,load};
+  // النشر دون رمز: صفحة GitHub جاهزة يرسلها صاحب المستودع، ثم يطبقها publish-prices.yml.
+  function requestUrl(ops,title){
+    return 'https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent('اضغط الزر الأخضر Create لإرسال التحديث. لا تغيّر النص التالي.\n\n```imora\n'+encode(JSON.stringify(ops))+'\n```');
+  }
+  window.ImoraStore={requestUrl,canWrite,REPO,TOKEN_KEY,token,read,readPublic,update,load};
 })();

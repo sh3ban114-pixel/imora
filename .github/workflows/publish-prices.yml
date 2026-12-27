@@ -1,0 +1,39 @@
+name: نشر أسعار موقع العميل
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+  pages: write
+concurrency:
+  group: publish-prices
+  cancel-in-progress: false
+jobs:
+  publish:
+    # صاحب المستودع فقط يستطيع تغيير الأسعار.
+    if: github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: apply
+        run: python3 -I .github/scripts/apply_prices.py
+      - if: steps.apply.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/catalog.json data/podcasts.json
+          git commit -m "تحديث أسعار موقع العميل (#$NUMBER)"
+          git push origin HEAD:main
+          gh api -X POST "repos/$REPO/pages/builds"
+      - if: steps.apply.outputs.request == 'true'
+        run: gh issue close "$NUMBER" --repo "$REPO" --comment "تم التحديث. يظهر السعر في موقع العميل خلال دقيقة أو دقيقتين."
+      - if: failure()
+        run: gh issue comment "$NUMBER" --repo "$REPO" --body "لم يكتمل التحديث. أرسل رابط هذه الصفحة إلى Claude."
