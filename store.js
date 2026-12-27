@@ -16,11 +16,13 @@
     const file=await res.json();
     return {sha:file.sha,value:JSON.parse(decode(file.content))};
   }
-  async function read(name){
-    if(direct())return (await load(name)).value;
-    const res=await fetch(new URL('data/'+name+'.json?t='+Math.floor(Date.now()/60000),base),{cache:'no-store'});
+  async function readPublic(name,stamp=Date.now()){
+    const res=await fetch(new URL('data/'+name+'.json?t='+stamp,base),{cache:'no-store'});
     if(!res.ok)throw Error('تعذّر تحميل الأسعار.');
     return res.json();
+  }
+  async function read(name){
+    return direct()?(await load(name)).value:readPublic(name,Math.floor(Date.now()/60000));
   }
   let queue=Promise.resolve();
   function update(name,message,change){
@@ -41,5 +43,5 @@
     };
     const result=queue.then(run);queue=result.catch(()=>{});return result;
   }
-  window.ImoraStore={REPO,TOKEN_KEY,token,read,update,load};
+  window.ImoraStore={REPO,TOKEN_KEY,token,read,readPublic,update,load};
 })();
