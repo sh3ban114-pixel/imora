@@ -9,9 +9,10 @@
   const encode=s=>{let out='';for(const b of new TextEncoder().encode(s))out+=String.fromCharCode(b);return btoa(out)};
   // الصفحات التي تحمّل admin.js فقط (لوحة التشغيل) تقرأ مباشرة من GitHub لترى آخر حفظ فورًا.
   const direct=()=>window.IMORA_ADMIN&&token();
+  const expired=()=>Object.assign(Error('رمز GitHub لم يعد صالحًا. أنشئ رمزًا جديدًا واربطه.'),{expired:true});
   async function load(name){
     const res=await fetch(api(name)+'?ref='+BRANCH,{headers:headers(),cache:'no-store'});
-    if(res.status===401)throw Error('رمز GitHub غير صالح أو منتهٍ. أعد الربط.');
+    if(res.status===401)throw expired();
     if(!res.ok)throw Error('تعذّر الوصول إلى مستودع الأسعار في GitHub.');
     const file=await res.json();
     return {sha:file.sha,value:JSON.parse(decode(file.content))};
@@ -36,6 +37,7 @@
         const res=await fetch(api(name),{method:'PUT',headers:headers(),body:JSON.stringify({message,sha,branch:BRANCH,content:encode(JSON.stringify(value,null,2)+'\n')})});
         if(res.ok)return;
         if(res.status===409){await new Promise(r=>setTimeout(r,600*(attempt+1)));continue}
+        if(res.status===401)throw expired();
         if(res.status===403||res.status===404)throw Error('الرمز لا يملك صلاحية الكتابة (Contents: Read and write) على المستودع.');
         throw Error('تعذّر حفظ التعديل في GitHub.');
       }
@@ -43,5 +45,11 @@
     };
     const result=queue.then(run);queue=result.catch(()=>{});return result;
   }
-  window.ImoraStore={REPO,TOKEN_KEY,token,read,readPublic,update,load};
+  // يتأكد من صلاحية الكتابة دون تغيير أي ملف: البصمة الوهمية تجعل GitHub يرفض الحفظ دائمًا.
+  async function canWrite(){
+    const res=await fetch(api('catalog'),{method:'PUT',headers:headers(),body:JSON.stringify({message:'check',sha:'0'.repeat(40),branch:BRANCH,content:'e30='})});
+    if(res.status===401)throw expired();
+    if(res.status===403||res.status===404)throw Error('الرمز صحيح لكنه لا يملك صلاحية الحفظ. أنشئه من جديد مع اختيار مستودع imora وصلاحية Contents: Read and write.');
+  }
+  window.ImoraStore={canWrite,REPO,TOKEN_KEY,token,read,readPublic,update,load};
 })();
