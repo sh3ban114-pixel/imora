@@ -55,5 +55,15 @@
   function requestUrl(ops,title){
     return 'https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent('اضغط الزر الأخضر Create لإرسال التحديث. لا تغيّر النص التالي.\n\n```imora\n'+encode(JSON.stringify(ops))+'\n```');
   }
-  window.ImoraStore={requestUrl,canWrite,REPO,TOKEN_KEY,token,read,readPublic,update,load};
+  // حفظ بيانات مشفّرة: النص الطويل يُنسخ بدل وضعه في الرابط.
+  const dataBody=blob=>'اضغط الزر الأخضر Create للحفظ. النص التالي مشفّر، لا تغيّره.\n\n```imora-data\n'+blob+'\n```';
+  function dataUrl(blob,title){
+    const start='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body=',full=start+encodeURIComponent(dataBody(blob));
+    return full.length<=7500?{url:full}:{url:start,paste:dataBody(blob)};
+  }
+  async function readBlob(name){
+    const res=await fetch(new URL('data/'+name+'?t='+Date.now(),base),{cache:'no-store'});
+    if(res.status===404)return null;if(!res.ok)throw Error('تعذّر الوصول إلى النسخة المحفوظة.');return (await res.text()).trim();
+  }
+  window.ImoraStore={dataUrl,readBlob,requestUrl,canWrite,REPO,TOKEN_KEY,token,read,readPublic,update,load};
 })();

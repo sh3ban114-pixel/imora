@@ -71,6 +71,13 @@ def set_podcasts(d, prices):
 def main():
     out = open(os.environ["GITHUB_OUTPUT"], "a")
     body = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf8"))["issue"].get("body") or ""
+    saved = re.search(r"```imora-data\s+([A-Za-z0-9_-]{400,800}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{20,64000})\s+```", body)
+    if saved:
+        # Encrypted in the dashboard; stored as it is and never opened here.
+        with open("data/assoc.enc", "w", encoding="ascii") as f:
+            f.write(saved[1] + "\n")
+        print("request=true\nchanged=true\nsaved=true", file=out)
+        return
     m = re.search(r"```imora\s+([A-Za-z0-9+/=\s]{4,20000}?)```", body)
     if not m:
         print("request=false", file=out)
