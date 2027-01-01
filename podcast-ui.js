@@ -38,7 +38,7 @@ window.mountPodcast=function(root,{internal=false}={}){
  try{
  const q=window.podcastQuote(catalog,{planId,count,quantities,discount:get('discount').checked});root.podcastCurrentQuote=q;
  const line=(n,v)=>`<div class="pc-line"><span>${n}</span><b>${fmt(v)}</b></div>`;
- get('result').innerHTML=`<h4>${escape(q.plan?.name||'خدمات مستقلة')} · ${count} حلقة</h4>`+line('الباقة × عدد الحلقات',q.base)+q.lines.map(l=>line(escape(l.name)+(l.unit==='once'?' · مرة واحدة':` · ${l.qty} × ${count} حلقة`),l.amount)).join('')+line('الخصم على الباقة',-q.discountAmount)+`<div class="pc-grand">${q.pending.length?'إجمالي الخدمات المسعرة فقط':q.starting?'الإجمالي المبدئي يبدأ من':'الإجمالي قبل الضريبة'}<strong>${fmt(q.total)}</strong></div>`+(q.pending.length?'<p>يضاف عرض سعر لـ: '+q.pending.map(escape).join('، ')+'.</p>':'')+(q.discountAmount?'<p>يشترط اعتماد الخصم قبل التعاقد.</p>':'');
+ get('result').innerHTML=`<h4>${escape(q.plan?.name||'خدمات مستقلة')} · ${count} حلقة</h4>`+line('الباقة × عدد الحلقات',q.base)+q.lines.map(l=>line(escape(l.name)+(l.unit==='once'?' · مرة واحدة':` · ${l.qty} × ${count} حلقة`),l.amount)).join('')+(q.discountAmount?line('الخصم على الباقة',-q.discountAmount):'')+`<div class="pc-grand">${q.pending.length?'إجمالي الخدمات المسعرة فقط':q.starting?'الإجمالي المبدئي يبدأ من':'الإجمالي قبل الضريبة'}<strong>${fmt(q.total)}</strong></div>`+(q.pending.length?'<p>يضاف عرض سعر لـ: '+q.pending.map(escape).join('، ')+'.</p>':'')+(q.discountAmount?'<p>يشترط اعتماد الخصم قبل التعاقد.</p>':'');
  get('copy').disabled=!q.total&&!q.pending.length;
  }catch(e){root.podcastCurrentQuote=null;get('result').textContent=e.message;get('copy').disabled=true}
  root.dispatchEvent(new Event('podcast-calculated'));
